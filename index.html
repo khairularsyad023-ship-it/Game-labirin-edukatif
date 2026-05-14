@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Labirin Edukasi</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffffff, #87cefa, #4682b4); /* Gradasi putih dan biru */
+            color: #ffffff; /* Teks terang agar kontras dengan dongker */
+        }
+        
+        .game-container {
+            text-align: center;
+            background: rgba(10, 25, 60, 0.95); /* Biru dongker semi transparan */
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #001f3f; /* Garis dongker gelap */
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 500px;
+            min-height: 550px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+        
+        h1, h2 {
+            color: #ffffff; /* Putih */
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0;
+        }
+        
+        .screen {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .btn {
+            background: transparent;
+            color: #87cefa; /* Biru terang */
+            border: 2px solid #87cefa;
+            padding: 12px 20px;
+            margin: 8px 0;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 80%;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background: rgba(135, 206, 250, 0.15);
+            transform: scale(1.02);
+        }
+
+        .btn-play { 
+            border-color: #2ecc71; 
+            color: #2ecc71;
+        }
+        .btn-play:hover { 
+            background: rgba(46, 204, 113, 0.15);
+        }
+        
+        .btn-exit { 
+            border-color: #ff6b6b; 
+            color: #ff6b6b;
+        }
+        .btn-exit:hover { 
+            background: rgba(255, 107, 107, 0.15);
+        }
+        
+        .content-box {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            width: 85%;
+            text-align: left;
+            margin-bottom: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #333333;
+            border: 1px solid #cccccc;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        canvas {
+            border: 2px solid #cccccc;
+            background: #e8f4f8; /* Latar belakang labirin standar */
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+            touch-action: none; /* Mencegah scrolling ketika menyentuh kanvas */
+        }
+        
+        /* Analog / Joystick */
+        #joystick-container {
+            width: 90px;
+            height: 90px;
+            background-color: #8B4513; /* Coklat bata (Warna tembok labirin) */
+            border-radius: 50%;
+            position: relative;
+            margin: 5px auto 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid #cd853f; /* Tepi motif batu bata */
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            touch-action: none;
+        }
+
+        #joystick-knob {
+            width: 40px;
+            height: 40px;
+            background-color: #3498db; /* Biru cerah (Warna jalur labirin) */
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 0px 4px 6px rgba(0,0,0,0.5), inset 0 0 5px rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        #joystick-knob:active {
+            background-color: #2980b9;
+        }
+        
+        /* Virtual Keyboard */
+        .key-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid #87cefa;
+            color: #ffffff;
+            padding: 8px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.2s;
+            width: 32px;
+            text-align: center;
+        }
+        .key-btn:hover { background: rgba(135, 206, 250, 0.4); }
+        .key-btn:active { background: rgba(135, 206, 250, 0.8); }
+        .key-action { width: 68px; background: rgba(46, 204, 113, 0.3); border-color: #2ecc71; }
+        .key-backspace { width: 45px; background: rgba(231, 76, 60, 0.3); border-color: #e74c3c; }
+        .key-space { width: 140px; }
+        
+        /* Background Animasi Pola Hidup Sehat & Anti NAPZA */
+        .floating-icons {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            z-index: -1; /* Berada di belakang kontainer utama */
+            pointer-events: none; /* Supaya tidak mengganggu saat tombol/layar disentuh */
+        }
+        
+        .floating-icons li {
+            position: absolute;
+            display: block;
+            list-style: none;
+            width: 40px;
+            height: 40px;
+            font-size: 35px;
+            animation: floatUp 25s linear infinite;
+            bottom: -60px;
+            opacity: 0.6; /* Dibuat sedikit transparan agar tidak mendistraksi */
+        }
+        
+        /* Mengatur posisi horizontal, jeda waktu, dan ukuran ikon agar bervariasi */
+        .floating-icons li:nth-child(1) { left: 5%; animation-delay: 0s; font-size: 40px; }
+        .floating-icons li:nth-child(2) { left: 15%; animation-delay: 2s; animation-duration: 12s; }
+        .floating-icons li:nth-child(3) { left: 25%; animation-delay: 4s; }
+        .floating-icons li:nth-child(4) { left: 35%; animation-delay: 0s; animation-duration: 18s; font-size: 50px; }
+        .floating-icons li:nth-child(5) { left: 45%; animation-delay: 11s; }
+        .floating-icons li:nth-child(6) { left: 55%; animation-delay: 3s; font-size: 45px; }
+        .floating-icons li:nth-child(7) { left: 65%; animation-delay: 7s; }
+        .floating-icons li:nth-child(8) { left: 75%; animation-delay: 15s; animation-duration: 22s; }
+        .floating-icons li:nth-child(9) { left: 85%; animation-delay: 2s; animation-duration: 15s; font-size: 45px; }
+        .floating-icons li:nth-child(10) { left: 95%; animation-delay: 5s; animation-duration: 20s; }
+        .floating-icons li:nth-child(11) { left: 10%; animation-delay: 1s; animation-duration: 25s; font-size: 35px; }
+        .floating-icons li:nth-child(12) { left: 20%; animation-delay: 6s; animation-duration: 17s; }
+        .floating-icons li:nth-child(13) { left: 30%; animation-delay: 8s; font-size: 45px; }
+        .floating-icons li:nth-child(14) { left: 40%; animation-delay: 3s; animation-duration: 21s; }
+        .floating-icons li:nth-child(15) { left: 50%; animation-delay: 10s; font-size: 50px; }
+        .floating-icons li:nth-child(16) { left: 60%; animation-delay: 4s; animation-duration: 14s; }
+        .floating-icons li:nth-child(17) { left: 70%; animation-delay: 9s; font-size: 40px; }
+        .floating-icons li:nth-child(18) { left: 80%; animation-delay: 12s; animation-duration: 19s; }
+        .floating-icons li:nth-child(19) { left: 90%; animation-delay: 1s; font-size: 48px; }
+        .floating-icons li:nth-child(20) { left: 98%; animation-delay: 7s; animation-duration: 16s; }
+        .floating-icons li:nth-child(21) { left: 12%; animation-delay: 4s; animation-duration: 18s; font-size: 42px; }
+        .floating-icons li:nth-child(22) { left: 22%; animation-delay: 9s; animation-duration: 22s; }
+        .floating-icons li:nth-child(23) { left: 32%; animation-delay: 2s; font-size: 38px; }
+        .floating-icons li:nth-child(24) { left: 42%; animation-delay: 6s; animation-duration: 15s; }
+        .floating-icons li:nth-child(25) { left: 52%; animation-delay: 11s; font-size: 46px; }
+        .floating-icons li:nth-child(26) { left: 62%; animation-delay: 1s; animation-duration: 19s; }
+        .floating-icons li:nth-child(27) { left: 72%; animation-delay: 8s; font-size: 52px; }
+        .floating-icons li:nth-child(28) { left: 82%; animation-delay: 3s; animation-duration: 24s; }
+        .floating-icons li:nth-child(29) { left: 92%; animation-delay: 10s; font-size: 36px; }
+        .floating-icons li:nth-child(30) { left: 5%; animation-delay: 13s; animation-duration: 16s; }
+        
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+        
+        /* Animasi Loading Awal (Preloader) */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a193c, #112240, #1a365d);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255, 255, 255, 0.1);
+            border-top: 6px solid #87cefa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animasi Preloader Awal -->
+    <div id="preloader">
+        <div class="spinner"></div>
+        <h2 style="color: #ffffff; letter-spacing: 2px; text-shadow: 0 0 10px rgba(135,206,250,0.5);">Memuat Game...</h2>
+    </div>
+
+    <!-- Audio Background -->
+    <audio id="bgm" src="Backsound.mp3" loop autoplay></audio>
+    <audio id="bgm-game" src="Backsound_Game.mp3" loop></audio>
+    <audio id="se-correct" src="benar.mp3"></audio>
+    <audio id="se-wrong" src="salah.mp3"></audio>
+    <audio id="se-finish" src="finish.mp3"></audio>
+
+    <!-- Kumpulan Ikon Melayang -->
+    <ul class="floating-icons">
+        <li>🚭</li> <!-- Dilarang Merokok -->
+        <li>🚫</li> <!-- Tanda Dilarang / Stop -->
+        <li>🛑</li> <!-- Rambu Berhenti -->
+        <li>⚠️</li> <!-- Peringatan Bahaya -->
+        <li>❌</li> <!-- Tanda Silang / Tolak NAPZA -->
+        <li>☠️</li> <!-- Bahaya Racun -->
+        <li>🛡️</li> <!-- Bentengi Diri dari Pengaruh Buruk -->
+        <li>🧠</li> <!-- Lindungi Akal Sehat -->
+        <li>🫁</li> <!-- Jaga Paru-paru Kita -->
+        <li>🙅‍♂️</li> <!-- Gestur Katakan Tidak (Laki-laki) -->
+        <li>🚭</li> <!-- Dilarang Merokok (Ekstra) -->
+        <li>🚫</li> <!-- Tanda Dilarang / Stop (Ekstra) -->
+        <li>🛑</li> <!-- Rambu Berhenti (Ekstra) -->
+        <li>⚠️</li> <!-- Peringatan Bahaya (Ekstra) -->
+        <li>❌</li> <!-- Tanda Silang (Ekstra) -->
+        <li>☠️</li> <!-- Bahaya Racun (Ekstra) -->
+        <li>🛡️</li> <!-- Tameng Perlindungan (Ekstra) -->
+        <li>🧠</li> <!-- Lindungi Akal Sehat (Ekstra) -->
+        <li>🫁</li> <!-- Jaga Paru-paru Kita (Ekstra) -->
+        <li>🙅‍♀️</li> <!-- Gestur Katakan Tidak (Perempuan) -->
+        <li>⚽</li> <!-- Sepak Bola -->
+        <li>🏀</li> <!-- Bola Basket -->
+        <li>🎾</li> <!-- Bola Tenis -->
+        <li>🏸</li> <!-- Bulu Tangkis -->
+        <li>🥊</li> <!-- Sarung Tinju -->
+        <li>🚴</li> <!-- Bersepeda -->
+        <li>🏊</li> <!-- Berenang -->
+        <li>🏃</li> <!-- Berlari -->
+        <li>🛹</li> <!-- Skateboard -->
+        <li>🥋</li> <!-- Bela Diri -->
+    </ul>
+
+    <div class="game-container">
+        
+        <!-- LOADING SCREEN (Layar Awal) -->
+        <div id="loading-screen" class="screen">
+            <h1>Selamat Datang</h1>
+            <p style="margin-bottom: 30px; font-size: 18px; text-align: center;">Di Game Labirin Edukasi Bahaya NAPZA</p>
+            <button class="btn btn-play" onclick="masukGame()">Masuk</button>
+            <button class="btn btn-exit" onclick="keluarGame()">Keluar</button>
+        </div>
+
+        <!-- MENU UTAMA -->
+        <div id="menu-screen" class="screen" style="display:none;">
+            <h1>Labirin Edukasi</h1>
+            <button class="btn" onclick="showScreen('kompetensi-screen')">Kompetensi</button>
+            <button class="btn" onclick="showScreen('aturan-screen')">Aturan Permainan</button>
+            <button class="btn" onclick="showScreen('perancang-screen')">Tentang Perancang</button>
+            <button class="btn" onclick="showScreen('materi-screen')">Materi Bahaya NAPZA</button>
+            <button class="btn" onclick="showScreen('peringkat-screen')">Papan Peringkat</button>
+            <button class="btn" id="btn-sound" onclick="toggleSound()">Musik: ON 🔊</button>
+            <button class="btn btn-play" onclick="startGame()">Play</button>
+            <button class="btn btn-exit" onclick="showScreen('loading-screen')">Kembali</button>
+        </div>
+
+        <!-- KOMPETENSI -->
+        <div id="kompetensi-screen" class="screen" style="display:none;">
+            <h2>Kompetensi</h2>
+            <button class="btn" onclick="showScreen('kd-screen')">1. Kompetensi Dasar</button>
+            <button class="btn" onclick="showScreen('indikator-screen')">2. Indikator Pencapaian</button>
+            <button class="btn" onclick="showScreen('tujuan-screen')">3. Tujuan Pembelajaran</button>
+            <button class="btn btn-exit" onclick="showScreen('menu-screen')">4. Kembali ke Menu Utama</button>
+        </div>
+
+        <!-- KOMPETENSI DASAR -->
+        <div id="kd-screen" class="screen" style="display:none;">
+            <h2>Kompetensi Dasar</h2>
+            <div class="content-box">
+                <p><strong>3.10</strong> Menjelaskan bahaya merokok, minuman keras, dan narkotika, zat-zat aditif (NAPZA) dan obat berbahaya lainnya terhadap kesehatan tubuh.</p>
+                <p><strong>4.10</strong> Memaparkan bahaya merokok, meminum minuman keras, dan mengonsumsi narkotika, zat-zat aditif (NAPZA) dan obat berbahaya lainnya terhadap kesehatan tubuh.</p>
+            </div>
+            <button class="btn" onclick="showScreen('kompetensi-screen')">Kembali</button>
+        </div>
+
+        <!-- INDIKATOR PENCAPAIAN KOMPETENSI -->
+        <div id="indikator-screen" class="screen" style="display:none;">
+            <h2>Indikator Pencapaian</h2>
+            <div class="content-box">
+                <p>Bahaya Merokok, Miras, Narkotika, Psikotropika, Minuman Keras, Obat Berbahaya lainnya.</p>
+            </div>
+            <button class="btn" onclick="showScreen('kompetensi-screen')">Kembali</button>
+        </div>
+
+        <!-- TUJUAN PEMBELAJARAN -->
+        <div id="tujuan-screen" class="screen" style="display:none;">
+            <h2>Tujuan Pembelajaran</h2>
+            <div class="content-box">
+                <ul style="padding-left: 20px; margin-top: 5px;">
+                    <li>Siswa menyimak informasi dan peragaan materi tentang bahaya merokok, minuman keras, dan narkotika, psikotropika, zat-zat aditif (NAPZA) dan obat berbahaya lainnya terhadap kesehatan tubuh.</li>
+                    <li>Siswa melaporkan/ memaparkan hasil pengamatan dihadapan guru dan teman sekelas tentang bahaya merokok, minuman keras, dan narkotika, psikotropika, zat-zat aditif (NAPZA) dan obat berbahaya lainnya terhadap kesehatan tubuh.</li>
+                    <li>Siswa mendapatkan umpan balik dari diri sendiri, teman dalam kelompok, dan guru.</li>
+                    <li>Siswa membuat kesimpulan hasil diskusi tentang bahaya merokok, minuman keras, dan narkotika, psikotropika, zat-zat aditif (NAPZA) dan obat berbahaya lainnya terhadap kesehatan tubuh secara individual atau berkelompok dilandasi nilai-nilai disiplin, percaya diri, sungguh-sungguh, dan kerja sama.</li>
+                </ul>
+            </div>
+            <button class="btn" onclick="showScreen('kompetensi-screen')">Kembali</button>
+        </div>
+
+        <!-- ATURAN MAIN -->
+        <div id="aturan-screen" class="screen" style="display:none;">
+            <h2>Aturan Permainan</h2>
+            <div class="content-box">
+                <p><strong>Aturan Main Game Labirin Edukatif Bahaya NAPZA</strong></p>
+                <ol style="padding-left: 20px; margin-top: 5px;">
+                    <li>Permainan dimainkan secara berkelompok, di mana setiap kelompok terdiri atas 5 orang siswa.</li>
+                    <li>Setiap kelompok wajib memasukkan nama kelompok sebelum permainan dimulai.</li>
+                    <li>Permainan menggunakan satu avatar yang dikendalikan secara bergantian oleh anggota kelompok.</li>
+                    <li>Permainan dimulai dari titik Start dan berakhir ketika avatar berhasil mencapai titik Finish.</li>
+                    <li>Pemain menggerakkan avatar menggunakan tombol arah sesuai jalur yang tersedia pada labirin.</li>
+                    <li>Di dalam labirin terdapat beberapa titik pertanyaan (checkpoint soal) yang harus dilewati oleh pemain.</li>
+                    <li>Ketika avatar mencapai titik pertanyaan, akan muncul soal materi Bahaya NAPZA yang harus dijawab melalui diskusi kelompok.</li>
+                    <li>Waktu yang diberikan untuk berdiskusi dan menjawab setiap soal adalah 15 detik.</li>
+                    <li>Jawaban soal diinput oleh anggota kelompok yang sedang mendapat giliran bermain.</li>
+                    <li>Jika jawaban benar:
+                        <ul style="padding-left: 20px; margin-top: 5px; margin-bottom: 5px;">
+                            <li>Jalur berikutnya akan terbuka.</li>
+                            <li>Kelompok memperoleh tambahan 10 poin.</li>
+                            <li>Giliran bermain berpindah kepada anggota kelompok berikutnya secara berurutan.</li>
+                        </ul>
+                    </li>
+                    <li>Jika jawaban salah:
+                        <ul style="padding-left: 20px; margin-top: 5px; margin-bottom: 5px;">
+                            <li>Avatar kembali ke checkpoint terakhir atau tidak dapat bergerak selama beberapa detik.</li>
+                            <li>Kelompok tidak memperoleh tambahan poin.</li>
+                            <li>Giliran tetap pada anggota yang sama hingga berhasil menjawab dengan benar.</li>
+                        </ul>
+                    </li>
+                    <li>Pergantian giliran dilakukan setiap kali kelompok berhasil menjawab soal dengan benar agar seluruh anggota memperoleh kesempatan bermain yang sama.</li>
+                    <li>Kelompok dinyatakan menang apabila avatar berhasil mencapai garis Finish setelah melewati seluruh tantangan dan menjawab semua soal yang tersedia.</li>
+                    <li>Pada akhir permainan, sistem akan menampilkan skor akhir kelompok dan waktu tempuh permainan.</li>
+                    <li>Setelah permainan selesai, pemain dapat memilih tombol “Main Lagi” untuk mengulang permainan atau tombol “Keluar” untuk mengakhiri permainan.</li>
+                </ol>
+            </div>
+            <button class="btn" onclick="showScreen('menu-screen')">Kembali ke Menu</button>
+        </div>
+
+        <!-- TENTANG PERANCANG -->
+        <div id="perancang-screen" class="screen" style="display:none;">
+            <h2>Tentang Perancang</h2>
+            <div class="content-box" style="text-align: justify;">
+                <p><strong>1. Profil Perancang Media</strong></p>
+                <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                    <img src="foto_perancang.jpg" alt="Foto Perancang" style="width: 80px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid #bdc3c7;">
+                    <div>
+                        Nama : Khairul Arsyad<br>
+                        NIM : 22004136<br>
+                        Jurusan : Teknologi Pendidikan
+                    </div>
+                </div>
+                <p><strong>2. Detail Media</strong><br>
+                Media yang dikembangkan berupa game labirin edukatif pada materi Bahaya Narkotika, Psikotropika, dan Zat Adiktif (NAPZA) untuk mata pelajaran PJOK kelas V SD. Media ini dirancang sebagai sarana pembelajaran interaktif yang memadukan unsur permainan dengan materi edukasi sehingga siswa dapat belajar sambil bermain.</p>
+                <p>Permainan dibuat dengan konsep labirin, di mana pemain harus menyelesaikan tantangan dan menjawab pertanyaan terkait materi Bahaya NAPZA untuk melanjutkan permainan. Media ini dilengkapi dengan tampilan visual yang menarik, petunjuk permainan, sistem pertanyaan edukatif, serta mekanisme permainan kelompok agar dapat meningkatkan partisipasi dan kerja sama siswa dalam pembelajaran.</p>
+                <p>Pengembangan media dilakukan melalui beberapa tahapan, mulai dari analisis kebutuhan, perancangan desain, pembuatan storyboard dan flowchart, pengembangan produk, hingga validasi media. Media ini diharapkan mampu membantu guru dalam menyampaikan materi secara lebih kreatif dan meningkatkan motivasi belajar peserta didik.</p>
+                <p><strong>3. Harapan Perancang</strong><br>
+                Perancang berharap media game labirin edukatif ini dapat menjadi alternatif media pembelajaran yang inovatif, menarik, dan mudah digunakan dalam proses pembelajaran PJOK di sekolah dasar. Selain itu, media ini diharapkan mampu meningkatkan minat belajar siswa, menambah pemahaman mengenai bahaya NAPZA, serta menumbuhkan kesadaran siswa untuk menjauhi penyalahgunaan zat adiktif sejak dini.</p>
+                <p>Perancang juga berharap media ini dapat membantu guru menciptakan suasana pembelajaran yang lebih aktif, menyenangkan, dan interaktif sehingga tujuan pembelajaran dapat tercapai secara optimal.</p>
+            </div>
+            <button class="btn" onclick="showScreen('menu-screen')">Kembali ke Menu</button>
+        </div>
+
+        <!-- MATERI PELAJARAN -->
+        <div id="materi-screen" class="screen" style="display:none;">
+            <h2>Materi Bahaya NAPZA</h2>
+            <div class="content-box">
+                <p style="text-align: justify;"><strong>NAPZA</strong> adalah singkatan dari Narkotika, Psikotropika, dan Zat Adiktif Lainnya. Ini merupakan zat atau bahan yang jika dimasukkan ke dalam tubuh manusia akan mempengaruhi sistem saraf pusat dan dapat menyebabkan kecanduan (adiksi).</p>
+                <p><strong>Jenis-jenis NAPZA:</strong><br>
+                1. <em>Narkotika:</em> Zat yang dapat menurunkan kesadaran dan menghilangkan rasa nyeri (contoh: Morfin, Heroin, Ganja).<br>
+                2. <em>Psikotropika:</em> Zat yang mempengaruhi susunan saraf pusat dan menyebabkan perubahan mental/perilaku (contoh: Ekstasi, Sabu-sabu).<br>
+                3. <em>Zat Adiktif:</em> Bahan lain yang menimbulkan ketergantungan (contoh: Alkohol, Nikotin/Rokok).</p>
+                <p style="text-align: justify;"><strong>Bahaya Penggunaan NAPZA:</strong> Dapat merusak organ vital tubuh (seperti paru-paru, hati, jantung, dan otak), memicu gangguan kesehatan mental, menurunkan daya ingat, dan berpotensi besar menyebabkan kematian akibat overdosis.</p>
+                
+                <!-- Tombol Buka/Unduh PDF -->
+                <div style="text-align: center; margin-top: 20px;">
+                    <a href="materi_napza.pdf" target="_blank" style="display: inline-block; background-color: #e67e22; color: white; padding: 10px 15px; text-decoration: none; border-radius: 5px; font-weight: bold; transition: background 0.3s;">Unduh / Buka File PDF Materi</a>
+                </div>
+            </div>
+            <button class="btn" onclick="showScreen('menu-screen')">Kembali ke Menu</button>
+        </div>
+
+        <!-- PAPAN PERINGKAT -->
+        <div id="peringkat-screen" class="screen" style="display:none;">
+            <h2>Papan Peringkat</h2>
+            <div class="content-box" id="leaderboard-content">
+                <!-- Akan diisi otomatis oleh JavaScript -->
+            </div>
+            <button class="btn" onclick="showScreen('menu-screen')">Kembali ke Menu</button>
+        </div>
+
+        <!-- LAYAR GAME / PLAY -->
+        <div id="game-screen" class="screen" style="display:none;">
+            <canvas id="gameCanvas" width="420" height="420"></canvas>
+            
+            <!-- Analog / Joystick -->
+            <div id="joystick-container">
+                <div id="joystick-knob"></div>
+            </div>
+
+            <!-- Input Nama Kelompok (Pengganti Analog saat Finish) -->
+            <div id="name-input-container" style="display:none; width: 95%; margin: 5px auto 15px; flex-direction: column; justify-content: center; align-items: center;">
+                <p style="margin: 0 0 5px 0; font-size: 14px; font-weight: bold; color: #ffffff; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">Luar Biasa! Masukkan Nama Kelompok:</p>
+                <input type="text" id="group-name-input" readonly placeholder="Ketik menggunakan tombol di bawah..." style="width: 100%; max-width: 300px; padding: 10px; border-radius: 8px; border: 2px solid #3498db; font-size: 16px; text-align: center; box-sizing: border-box; outline: none; background: rgba(255,255,255,0.9); color: #333; margin-bottom: 10px;">
+                
+                <!-- Keyboard Virtual -->
+                <div id="virtual-keyboard" style="display: flex; flex-direction: column; gap: 4px; width: 100%;">
+                    <!-- Baris 1 -->
+                    <div style="display: flex; justify-content: center; gap: 4px;">
+                        <button class="key-btn" onclick="typeChar('Q')">Q</button>
+                        <button class="key-btn" onclick="typeChar('W')">W</button>
+                        <button class="key-btn" onclick="typeChar('E')">E</button>
+                        <button class="key-btn" onclick="typeChar('R')">R</button>
+                        <button class="key-btn" onclick="typeChar('T')">T</button>
+                        <button class="key-btn" onclick="typeChar('Y')">Y</button>
+                        <button class="key-btn" onclick="typeChar('U')">U</button>
+                        <button class="key-btn" onclick="typeChar('I')">I</button>
+                        <button class="key-btn" onclick="typeChar('O')">O</button>
+                        <button class="key-btn" onclick="typeChar('P')">P</button>
+                    </div>
+                    <!-- Baris 2 -->
+                    <div style="display: flex; justify-content: center; gap: 4px;">
+                        <button class="key-btn" onclick="typeChar('A')">A</button>
+                        <button class="key-btn" onclick="typeChar('S')">S</button>
+                        <button class="key-btn" onclick="typeChar('D')">D</button>
+                        <button class="key-btn" onclick="typeChar('F')">F</button>
+                        <button class="key-btn" onclick="typeChar('G')">G</button>
+                        <button class="key-btn" onclick="typeChar('H')">H</button>
+                        <button class="key-btn" onclick="typeChar('J')">J</button>
+                        <button class="key-btn" onclick="typeChar('K')">K</button>
+                        <button class="key-btn" onclick="typeChar('L')">L</button>
+                    </div>
+                    <!-- Baris 3 -->
+                    <div style="display: flex; justify-content: center; gap: 4px;">
+                        <button class="key-btn" onclick="typeChar('Z')">Z</button>
+                        <button class="key-btn" onclick="typeChar('X')">X</button>
+                        <button class="key-btn" onclick="typeChar('C')">C</button>
+                        <button class="key-btn" onclick="typeChar('V')">V</button>
+                        <button class="key-btn" onclick="typeChar('B')">B</button>
+                        <button class="key-btn" onclick="typeChar('N')">N</button>
+                        <button class="key-btn" onclick="typeChar('M')">M</button>
+                    </div>
+                    <!-- Baris 4 -->
+                    <div style="display: flex; justify-content: center; gap: 4px;">
+                        <button class="key-btn key-backspace" onclick="deleteChar()">⌫</button>
+                        <button class="key-btn key-space" onclick="typeChar(' ')">Spasi</button>
+                        <button class="key-btn key-action" onclick="submitVirtualName()">Enter</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-exit" onclick="kembaliKeMenu()">Akhiri Game & Kembali</button>
+
+            <!-- OVERLAY KUIS -->
+            <div id="quiz-overlay" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(255, 255, 255, 0.95); z-index:10; flex-direction:column; justify-content:center; align-items:center; border-radius:15px;">
+                <h2 style="color:#00509e; margin-bottom: 10px;">KUIS SOAL</h2>
+                <h3 style="color:#e74c3c; margin-top: 0;">Waktu: <span id="quiz-timer">15</span> Detik</h3>
+                <div id="quiz-text" class="content-box" style="white-space: pre-wrap; font-size:16px; margin-bottom: 20px; width: 80%; text-align: left;"></div>
+                <div style="display: flex; gap: 10px; width: 80%;">
+                    <button class="btn" style="flex:1;" onclick="answerQuiz('A')">Pilih A</button>
+                    <button class="btn" style="flex:1;" onclick="answerQuiz('B')">Pilih B</button>
+                </div>
+            </div>
+
+            <!-- OVERLAY HASIL JAWABAN -->
+            <div id="result-overlay" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; z-index:20; flex-direction:column; justify-content:center; align-items:center; border-radius:15px; pointer-events:none;">
+                <div id="result-icon" style="font-size: 150px; text-shadow: 0px 0px 20px rgba(255,255,255,1);"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- LOGIKA PRELOADER ---
+        window.addEventListener('load', () => {
+            // Menunggu 2.5 detik sebelum animasi loading dihilangkan otomatis
+            setTimeout(() => {
+                const preloader = document.getElementById('preloader');
+                if (preloader) {
+                    preloader.style.opacity = '0'; // Efek memudar (fade out)
+                    setTimeout(() => preloader.style.display = 'none', 500);
+                }
+            }, 2500); 
+        });
+
+        // --- LOGIKA AUDIO (BGM) ---
+        let isUserMuted = false; // Menyimpan status memori apakah pemain mematikan musik
+
+        // Memutar musik saat pengguna melakukan klik atau sentuhan pertama kali di layar
+        function initAudio() {
+            let bgmMenu = document.getElementById('bgm');
+            let bgmGame = document.getElementById('bgm-game');
+            let activeBgm = document.getElementById('game-screen').style.display === 'flex' ? bgmGame : bgmMenu;
+            // Hanya putar jika tidak di-mute
+            if (activeBgm && activeBgm.paused && !isUserMuted) {
+                activeBgm.play().catch(error => console.log("Autoplay dicegah browser:", error));
+            }
+        }
+        
+        // Menangkap event klik di komputer maupun sentuhan (touch) di HP
+        document.body.addEventListener('click', initAudio, { once: true });
+        document.body.addEventListener('touchstart', initAudio, { once: true });
+
+        // --- LOGIKA MUTE/UNMUTE AUDIO ---
+        function toggleSound() {
+            let bgmMenu = document.getElementById('bgm');
+            let bgmGame = document.getElementById('bgm-game');
+            let btnSound = document.getElementById('btn-sound');
+            let activeBgm = document.getElementById('game-screen').style.display === 'flex' ? bgmGame : bgmMenu;
+            
+            if (isUserMuted) {
+                isUserMuted = false;
+                btnSound.innerText = "Musik: ON 🔊";
+                if (activeBgm) {
+                    activeBgm.play().catch(error => console.log("Gagal memutar audio:", error));
+                }
+            } else {
+                isUserMuted = true;
+                btnSound.innerText = "Musik: OFF 🔇";
+                if (bgmMenu) bgmMenu.pause();
+                if (bgmGame) bgmGame.pause();
+            }
+        }
+
+        // --- LOGIKA PERPINDAHAN LAYAR (NAVIGASI) ---
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(s => s.style.display = 'none');
+            document.getElementById(screenId).style.display = 'flex';
+
+            // Atur musik berdasarkan layar yang sedang aktif
+            let bgmMenu = document.getElementById('bgm');
+            let bgmGame = document.getElementById('bgm-game');
+            
+            if (screenId === 'game-screen') {
+                if (bgmMenu) bgmMenu.pause();
+                if (!isUserMuted && bgmGame && bgmGame.paused) {
+                    bgmGame.play().catch(e => console.log(e)); // Putar musik khusus permainan
+                }
+            } else {
+                // Layar Loading, Menu Utama, Kompetensi, Materi, dll.
+                if (bgmGame) bgmGame.pause();
+                if (!isUserMuted && bgmMenu && bgmMenu.paused) {
+                    bgmMenu.play().catch(e => console.log(e)); // Putar musik menu
+                }
+            }
+        }
+
+        function masukGame() {
+            initAudio(); // Memastikan audio diputar jika autoplay dicegah browser di awal
+            showScreen('menu-screen');
+        }
+
+        function keluarGame() {
+            let bgmMenu = document.getElementById('bgm');
+            let bgmGame = document.getElementById('bgm-game');
+            if (bgmMenu) bgmMenu.pause(); // Mematikan musik saat menekan Keluar
+            if (bgmGame) bgmGame.pause();
+            alert("Terima kasih sudah membuka game ini. Anda dapat menutup tab browser untuk keluar sepenuhnya.");
+        }
+
+        function kembaliKeMenu() {
+            isPlaying = false;
+            if (typeof handleJoystickEnd === 'function') handleJoystickEnd();
+            if (quizInterval) { clearInterval(quizInterval); quizInterval = null; }
+            document.getElementById('quiz-overlay').style.display = 'none';
+            document.getElementById('result-overlay').style.display = 'none';
+            document.getElementById('name-input-container').style.display = 'none';
+            document.getElementById('joystick-container').style.display = 'flex';
+            showScreen('menu-screen');
+        }
+
+        // --- LOGIKA PERMAINAN LABIRIN (PLAY) ---
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const TILE_SIZE = 28; // TILE_SIZE diperkecil agar grid bisa lebih besar
+
+        const maze = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // 0
+            [1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 3, 1], // 1 (Q1 & Finish)
+            [1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1], // 2
+            [1, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1], // 3 (Q2)
+            [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1], // 4
+            [1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 1], // 5 (Q3)
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1], // 6
+            [1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1], // 7 (Q4)
+            [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1], // 8
+            [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1], // 9 (Q10)
+            [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1], // 10
+            [1, 2, 1, 0, 1, 2, 1, 0, 1, 0, 0, 0, 0, 0, 1], // 11 (Q5 & Q7)
+            [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1], // 12
+            [1, 0, 0, 0, 2, 0, 1, 2, 0, 0, 0, 0, 2, 0, 1], // 13 (Q6, Q8, Q9)
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]  // 14
+        ];
+
+        let currentMaze = [];
+        let player = { x: 1, y: 1, step: 0 };
+        let isPlaying = false;
+        let poinPermainan = 0;
+        let indicator = null; // Menambahkan variabel indikator jawaban
+        let activeKuis = null;
+        let quizTargetX = 0;
+        let quizTargetY = 0;
+        let quizInterval = null;
+        let failedQuizzes = new Set(); // Menyimpan koordinat kuis yang pernah dijawab salah
+
+        // Papan Peringkat (Awalnya kosong)
+        let leaderboard = [];
+
+        // Kumpulan pertanyaan acak saat berada di titik 2
+        const quizQuestions = [
+            { q: "Rokok dapat menyebabkan kerusakan pada organ tubuh bagian …\nA. Rambut\nB. Paru-paru", a: "B" },
+            { q: "Minuman keras dapat mengganggu kesehatan …\nA. Kuku\nB. Tubuh", a: "B" },
+            { q: "NAPZA merupakan singkatan dari …\nA. Narkotika dan Penyakit Akut\nB. Narkotika, Psikotropika, dan Zat Adiktif", a: "B" },
+            { q: "Salah satu contoh perilaku hidup sehat adalah …\nA. Berolahraga secara teratur\nB. Tidur larut malam setiap hari", a: "A" },
+            { q: "Sebelum belajar, siswa dianjurkan untuk …\nA. Bermain game\nB. Berdoa", a: "B" },
+            { q: "Rokok mengandung zat yang bersifat …\nA. Menyehatkan\nB. Berbahaya", a: "B" },
+            { q: "Minuman keras sering disebut juga …\nA. Vitamin\nB. Miras", a: "B" },
+            { q: "Menghindari NAPZA dapat menjaga kesehatan …\nA. Fisik dan mental\nB. Warna kulit", a: "A" },
+            { q: "Salah satu dampak negatif merokok adalah …\nA. Menambah tinggi badan\nB. Gangguan pernapasan", a: "B" },
+            { q: "Tubuh yang sehat membuat kegiatan belajar menjadi …\nA. Lebih sulit\nB. Lebih baik", a: "B" },
+            { q: "Salah satu cara menjaga kesehatan tubuh adalah …\nA. Merokok setiap hari\nB. Mengonsumsi makanan bergizi", a: "B" },
+            { q: "Narkoba dapat menyebabkan seseorang menjadi …\nA. Rajin belajar\nB. Kecanduan", a: "B" },
+            { q: "Kegiatan berdiskusi dilakukan agar siswa dapat …\nA. Bertukar informasi\nB. Bermain sendiri", a: "A" },
+            { q: "Media pembelajaran dapat berupa …\nA. Mainan\nB. Video", a: "B" },
+            { q: "Salah satu bahaya minuman keras adalah …\nA. Menambah kesehatan\nB. Merusak organ tubuh", a: "B" },
+            { q: "Menjaga pola hidup sehat harus dilakukan secara …\nA. Sesekali saja\nB. Teratur", a: "B" },
+            { q: "Rokok dapat membahayakan kesehatan …\nA. Paru-paru\nB. Telinga luar", a: "A" },
+            { q: "Salah satu contoh zat adiktif adalah …\nA. Air putih\nB. Narkotika", a: "B" },
+            { q: "Setelah pembelajaran selesai, siswa dapat melakukan …\nA. Tidur di kelas\nB. Refleksi", a: "B" },
+            { q: "Mengonsumsi NAPZA dapat merusak …\nA. Masa depan\nB. Buku pelajaran", a: "A" },
+            { q: "Salah satu manfaat olahraga adalah membuat tubuh menjadi …\nA. Lemah\nB. Bugar", a: "B" },
+            { q: "Siswa dapat mencari informasi melalui …\nA. Dinding kelas\nB. Buku dan internet", a: "B" },
+            { q: "Minuman keras tidak baik dikonsumsi karena dapat …\nA. Membahayakan kesehatan\nB. Menambah kecerdasan", a: "A" },
+            { q: "Pola hidup sehat perlu diterapkan dalam kehidupan …\nA. Sehari-hari\nB. Saat ujian saja", a: "A" },
+            { q: "Salah satu dampak negatif narkoba adalah …\nA. Menambah stamina alami\nB. Gangguan kesehatan", a: "B" },
+            { q: "Rokok termasuk benda yang mengandung zat …\nA. Adiktif\nB. Vitamin", a: "A" },
+            { q: "Salah satu cara menjaga tubuh tetap sehat adalah …\nA. Istirahat cukup\nB. Begadang setiap malam", a: "A" },
+            { q: "Peserta didik dapat belajar melalui media …\nA. Batu\nB. Artikel", a: "B" },
+            { q: "Menghindari rokok merupakan bentuk perilaku hidup …\nA. Sehat\nB. Bebas", a: "A" },
+            { q: "NAPZA dapat memberikan dampak buruk bagi kesehatan …\nA. Jasmani dan rohani\nB. Pakaian sekolah", a: "A" },
+            { q: "Salah satu tujuan hidup sehat adalah agar tubuh tetap …\nA. Kurus ekstrem\nB. Kuat", a: "B" },
+            { q: "Guru dapat menggunakan media pembelajaran berupa …\nA. Gambar\nB. Mainan elektronik", a: "A" },
+            { q: "Orang yang mengonsumsi narkoba dapat mengalami …\nA. Ketergantungan\nB. Kesehatan meningkat", a: "A" },
+            { q: "Menjaga kesehatan mental dapat dilakukan dengan …\nA. Mengonsumsi miras\nB. Berpikir positif", a: "B" },
+            { q: "Bahaya rokok perlu diketahui oleh …\nA. Pedagang saja\nB. Semua siswa", a: "B" },
+            { q: "Salah satu kebiasaan buruk bagi kesehatan adalah …\nA. Mengonsumsi minuman keras\nB. Minum air putih", a: "A" },
+            { q: "Pembelajaran kelompok membantu siswa untuk …\nA. Bermalas-malasan\nB. Bekerja sama", a: "B" },
+            { q: "Tubuh yang sehat diperoleh dengan menerapkan pola hidup …\nA. Sehat\nB. Bebas", a: "A" },
+            { q: "Salah satu dampak buruk minuman keras adalah …\nA. Gangguan organ tubuh\nB. Menambah konsentrasi belajar", a: "A" },
+            { q: "Menghindari NAPZA merupakan cara menjaga kesehatan …\nA. Tas sekolah\nB. Tubuh", a: "B" },
+            { q: "Seorang siswa diajak temannya mencoba rokok setelah pulang sekolah. Sikap yang tepat adalah …\nA. Menolak ajakan tersebut\nB. Ikut mencoba agar dianggap berani", a: "A" },
+            { q: "Dani sering tidur larut malam dan jarang berolahraga. Akibat yang mungkin terjadi adalah …\nA. Tubuh mudah lelah dan sakit\nB. Tubuh menjadi lebih sehat", a: "A" },
+            { q: "Jika melihat teman menggunakan narkoba di lingkungan sekolah, tindakan yang tepat adalah …\nA. Melaporkan kepada guru atau orang tua\nB. Membiarkannya karena bukan urusan sendiri", a: "A" },
+            { q: "Mengapa pelajar perlu memahami bahaya minuman keras dan NAPZA?\nA. Agar dapat menjaga diri dari pengaruh buruk\nB. Agar bisa mencoba dengan aman", a: "A" },
+            { q: "Seseorang yang menerapkan pola hidup sehat biasanya akan …\nA. Mudah sakit dan malas belajar\nB. Memiliki tubuh yang lebih bugar dan semangat belajar", a: "B" }
+        ];
+
+        let availableQuestions = [];
+
+        function getRandomQuestion() {
+            // Jika daftar soal kosong (semua soal 1-45 sudah keluar sekali), isi ulang dan acak
+            if (availableQuestions.length === 0) {
+                availableQuestions = [...quizQuestions];
+                availableQuestions.sort(() => Math.random() - 0.5); // Acak urutan
+            }
+            // Ambil dan hapus 1 soal dari antrean agar tidak muncul lagi dalam ronde yang sama
+            return availableQuestions.pop();
+        }
+
+        updateLeaderboardUI(); // Render papan peringkat saat pertama kali dimuat
+
+        function startGame() {
+            player = { x: 1, y: 1, step: 0 }; // Reset posisi pemain
+            currentMaze = maze.map(row => [...row]); // Copy maze untuk reset kuis setiap play
+            poinPermainan = 0; // Reset poin
+            isPlaying = true; // Status game berjalan
+            indicator = null; // Reset indikator
+            failedQuizzes.clear(); // Reset histori kuis yang salah
+            document.getElementById('name-input-container').style.display = 'none';
+            document.getElementById('joystick-container').style.display = 'flex';
+            showScreen('game-screen');
+            renderGame();
+        }
+
+        function renderGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let r = 0; r < currentMaze.length; r++) {
+                for (let c = 0; c < currentMaze[0].length; c++) {
+                    if (currentMaze[r][c] === 1) {
+                        // Dinding labirin motif batu bata coklat
+                        ctx.fillStyle = '#8B4513'; // Warna dasar coklat bata
+                        ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        
+                        ctx.strokeStyle = '#cd853f'; // Warna garis semen bata
+                        ctx.lineWidth = 1.5;
+                        
+                        // Menggambar garis batu bata
+                        ctx.beginPath();
+                        // Garis horizontal bata
+                        ctx.moveTo(c * TILE_SIZE, r * TILE_SIZE + TILE_SIZE / 3);
+                        ctx.lineTo(c * TILE_SIZE + TILE_SIZE, r * TILE_SIZE + TILE_SIZE / 3);
+                        ctx.moveTo(c * TILE_SIZE, r * TILE_SIZE + (TILE_SIZE / 3) * 2);
+                        ctx.lineTo(c * TILE_SIZE + TILE_SIZE, r * TILE_SIZE + (TILE_SIZE / 3) * 2);
+                        // Garis vertikal bata
+                        ctx.moveTo(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE);
+                        ctx.lineTo(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 3);
+                        ctx.moveTo(c * TILE_SIZE + TILE_SIZE / 4, r * TILE_SIZE + TILE_SIZE / 3);
+                        ctx.lineTo(c * TILE_SIZE + TILE_SIZE / 4, r * TILE_SIZE + (TILE_SIZE / 3) * 2);
+                        ctx.moveTo(c * TILE_SIZE + (TILE_SIZE / 4) * 3, r * TILE_SIZE + TILE_SIZE / 3);
+                        ctx.lineTo(c * TILE_SIZE + (TILE_SIZE / 4) * 3, r * TILE_SIZE + (TILE_SIZE / 3) * 2);
+                        ctx.moveTo(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + (TILE_SIZE / 3) * 2);
+                        ctx.lineTo(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE);
+                        ctx.stroke();
+                        ctx.strokeRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                    } else if (currentMaze[r][c] === 0) {
+                        // Jalur game warna biru
+                        ctx.fillStyle = '#3498db';
+                        ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+
+                        // Titik Start
+                        if (r === 1 && c === 1) {
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                            ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        }
+                    } else if (currentMaze[r][c] === 2) {
+                        // Kuis
+                        ctx.fillStyle = '#f1c40f'; // Warna kuning standar
+                        ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        
+                        ctx.fillStyle = '#000000';
+                        ctx.font = 'bold 18px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('?', c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 2);
+                    } else if (currentMaze[r][c] === 3) {
+                        // Titik Finish
+                        ctx.fillStyle = '#2ecc71'; // Warna hijau standar
+                        ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 10px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('FIN', c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 2);
+                    }
+                }
+            }
+
+            // Menampilkan Indikator Jawaban Benar (g) / Salah (h)
+            if (indicator) {
+                ctx.fillStyle = indicator.type === 'benar' ? 'rgba(46, 204, 113, 0.8)' : 'rgba(231, 76, 60, 0.8)';
+                ctx.fillRect(indicator.x * TILE_SIZE, indicator.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(indicator.type === 'benar' ? '✔' : '✖', indicator.x * TILE_SIZE + TILE_SIZE / 2, indicator.y * TILE_SIZE + TILE_SIZE / 2);
+            }
+
+            // Gambar Pemain (Karakter mirip Mario)
+            let scale = 1.25; // Skala agar avatar 25% lebih besar
+            let ts = TILE_SIZE * scale;
+            // Menyesuaikan posisi agar tetap di tengah kotak (berpijak pada dasar lantai)
+            let px = player.x * TILE_SIZE - (TILE_SIZE * (scale - 1) / 2);
+            let py = player.y * TILE_SIZE - (TILE_SIZE * (scale - 1));
+            
+            // Topi Merah
+            ctx.fillStyle = '#e3001b';
+            ctx.beginPath();
+            ctx.arc(px + ts / 2, py + ts * 0.25, ts * 0.25, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(px + ts * 0.2, py + ts * 0.2, ts * 0.6, ts * 0.08);
+
+            // Wajah
+            ctx.fillStyle = '#ffcca6';
+            ctx.fillRect(px + ts * 0.25, py + ts * 0.28, ts * 0.5, ts * 0.3);
+
+            // Kumis & Mata
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(px + ts * 0.3, py + ts * 0.48, ts * 0.4, ts * 0.08); // Kumis
+            ctx.fillRect(px + ts * 0.35, py + ts * 0.35, ts * 0.08, ts * 0.08); // Mata kiri
+            ctx.fillRect(px + ts * 0.57, py + ts * 0.35, ts * 0.08, ts * 0.08); // Mata kanan
+
+            // Baju (Merah)
+            ctx.fillStyle = '#e3001b';
+            ctx.fillRect(px + ts * 0.2, py + ts * 0.58, ts * 0.6, ts * 0.3);
+
+            // Celana Kodok (Biru) dan Talinya
+            ctx.fillStyle = '#0044bb';
+            ctx.fillRect(px + ts * 0.3, py + ts * 0.65, ts * 0.4, ts * 0.25);
+            ctx.fillRect(px + ts * 0.3, py + ts * 0.58, ts * 0.08, ts * 0.15); // Tali kiri
+            ctx.fillRect(px + ts * 0.62, py + ts * 0.58, ts * 0.08, ts * 0.15); // Tali kanan
+
+            // Kancing (Kuning)
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(px + ts * 0.3, py + ts * 0.65, ts * 0.08, ts * 0.08);
+            ctx.fillRect(px + ts * 0.62, py + ts * 0.65, ts * 0.08, ts * 0.08);
+
+            // --- Animasi Berjalan (Langkah Tangan & Kaki) ---
+            let leftHandY = py + ts * 0.75, rightHandY = py + ts * 0.75;
+            let leftFootY = py + ts * 0.88, rightFootY = py + ts * 0.88;
+
+            if (player.step === 1) {
+                leftHandY -= ts * 0.1;   // Tangan kiri terangkat
+                rightHandY += ts * 0.05; // Tangan kanan turun sedikit
+                leftFootY -= ts * 0.1;   // Kaki kiri melangkah
+                rightFootY += ts * 0.05; // Kaki kanan ke bawah
+            } else {
+                leftHandY += ts * 0.05; 
+                rightHandY -= ts * 0.1;  
+                leftFootY += ts * 0.05;  
+                rightFootY -= ts * 0.1;  
+            }
+
+            // Tangan / Sarung Tangan Putih
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px + ts * 0.15, leftHandY, ts * 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + ts * 0.85, rightHandY, ts * 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Sepatu (Coklat)
+            ctx.fillStyle = '#663300';
+            ctx.fillRect(px + ts * 0.2, leftFootY, ts * 0.25, ts * 0.12);
+            ctx.fillRect(px + ts * 0.55, rightFootY, ts * 0.25, ts * 0.12);
+        }
+
+        // Fungsi untuk memperbarui tampilan Papan Peringkat dari Array
+        function updateLeaderboardUI() {
+            const lbContent = document.getElementById("leaderboard-content");
+            if (!lbContent) return;
+            
+            lbContent.innerHTML = "";
+            
+            // Tampilkan pesan jika belum ada data kelompok
+            if (leaderboard.length === 0) {
+                lbContent.innerHTML = "<p style='text-align: center;'>Belum ada kelompok yang menyelesaikan permainan.</p>";
+                return;
+            }
+            
+            leaderboard.sort((a, b) => b.poin - a.poin); // Urutkan skor tertinggi ke terendah
+            
+            leaderboard.forEach((entry, index) => {
+                let medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "🏅";
+                lbContent.innerHTML += `<p>${medal} <strong>${entry.nama}</strong> - ${entry.poin} Poin</p>`;
+            });
+        }
+
+        // Fungsi yang dipanggil saat menyentuh garis Finish
+        function finishGame() {
+            if (quizInterval) { clearInterval(quizInterval); quizInterval = null; }
+            
+            // Matikan musik permainan dan putar suara finish
+            let bgmGame = document.getElementById('bgm-game');
+            if (bgmGame) bgmGame.pause();
+            
+            if (!isUserMuted) {
+                let seFinish = document.getElementById('se-finish');
+                if (seFinish) {
+                    seFinish.currentTime = 0;
+                    seFinish.play().catch(e => console.log("Gagal memutar SE:", e));
+                }
+            }
+
+            // Sembunyikan analog dan tampilkan input keyboard
+            document.getElementById('joystick-container').style.display = 'none';
+            const nameContainer = document.getElementById('name-input-container');
+            nameContainer.style.display = 'flex';
+            
+            const nameInput = document.getElementById('group-name-input');
+            nameInput.value = ''; // Kosongkan input sebelumnya
+        }
+
+        // --- LOGIKA KEYBOARD VIRTUAL ---
+        function typeChar(char) {
+            const nameInput = document.getElementById('group-name-input');
+            nameInput.value += char;
+        }
+
+        function deleteChar() {
+            const nameInput = document.getElementById('group-name-input');
+            nameInput.value = nameInput.value.slice(0, -1);
+        }
+
+        function submitVirtualName() {
+            const nameInput = document.getElementById('group-name-input');
+            let namaKelompok = nameInput.value.trim();
+            
+            if (namaKelompok !== "") {
+                let skorBaru = poinPermainan; 
+                leaderboard.push({ nama: namaKelompok, poin: skorBaru });
+                updateLeaderboardUI();
+                document.getElementById('name-input-container').style.display = 'none';
+                showScreen('peringkat-screen'); 
+            }
+        }
+
+        // --- LOGIKA JOYSTICK / ANALOG ---
+        const joystickContainer = document.getElementById('joystick-container');
+        const joystickKnob = document.getElementById('joystick-knob');
+        let isDragging = false;
+        let joystickCenter = { x: 0, y: 0 };
+        let joystickInterval = null;
+        let joystickDx = 0;
+        let joystickDy = 0;
+
+        function handleJoystickStart(e) {
+            if (!isPlaying) return;
+            isDragging = true;
+            const rect = joystickContainer.getBoundingClientRect();
+            joystickCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+            
+            // Memulai loop pergerakan terus-menerus selama analog ditahan
+            if (!joystickInterval) {
+                joystickInterval = setInterval(() => {
+                    if (isDragging && isPlaying) {
+                        // Mencegah pergerakan analog saat layar kuis / input nama sedang aktif
+                        if (document.getElementById("quiz-overlay").style.display === "flex") return;
+                        if (document.getElementById("name-input-container").style.display === "flex") return;
+                        
+                        if (Math.abs(joystickDx) > 10 || Math.abs(joystickDy) > 10) {
+                            if (Math.abs(joystickDx) > Math.abs(joystickDy)) {
+                                if (joystickDx > 10) movePlayer("ArrowRight");
+                                else if (joystickDx < -10) movePlayer("ArrowLeft");
+                            } else {
+                                if (joystickDy > 10) movePlayer("ArrowDown");
+                                else if (joystickDy < -10) movePlayer("ArrowUp");
+                            }
+                        }
+                    }
+                }, 200); // Sensitivitas / kecepatan gerak pemain dari analog
+            }
+
+            handleJoystickMove(e);
+        }
+
+        function handleJoystickMove(e) {
+            if (!isDragging || !isPlaying) return;
+            e.preventDefault();
+            
+            let clientX, clientY;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            joystickDx = clientX - joystickCenter.x;
+            joystickDy = clientY - joystickCenter.y;
+            let distance = Math.sqrt(joystickDx * joystickDx + joystickDy * joystickDy);
+            let maxDistance = 30; // Batas mentok analog
+
+            if (distance > maxDistance) {
+                joystickDx = (joystickDx / distance) * maxDistance;
+                joystickDy = (joystickDy / distance) * maxDistance;
+            }
+            joystickKnob.style.transform = `translate(${joystickDx}px, ${joystickDy}px)`;
+        }
+
+        function handleJoystickEnd() {
+            isDragging = false;
+            joystickDx = 0;
+            joystickDy = 0;
+            joystickKnob.style.transform = `translate(0px, 0px)`;
+            if (joystickInterval) { 
+                clearInterval(joystickInterval); 
+                joystickInterval = null; 
+            }
+        }
+
+        joystickContainer.addEventListener('mousedown', handleJoystickStart);
+        window.addEventListener('mousemove', handleJoystickMove);
+        window.addEventListener('mouseup', handleJoystickEnd);
+        
+        joystickContainer.addEventListener('touchstart', handleJoystickStart, {passive: false});
+        window.addEventListener('touchmove', handleJoystickMove, {passive: false});
+        window.addEventListener('touchend', handleJoystickEnd);
+
+        // Logika Umum Pergerakan Karakter & Cek Finish
+        function movePlayer(direction) {
+            if (!isPlaying || document.getElementById("game-screen").style.display !== "flex") return;
+            // Mencegah pergerakan tombol keyboard saat layar kuis / input nama sedang aktif
+            if (document.getElementById("quiz-overlay").style.display === "flex") return;
+            if (document.getElementById("name-input-container").style.display === "flex") return;
+
+            let nx = player.x, ny = player.y;
+            if (direction === "ArrowUp") ny--;
+            else if (direction === "ArrowDown") ny++;
+            else if (direction === "ArrowLeft") nx--;
+            else if (direction === "ArrowRight") nx++;
+
+            if (ny >= 0 && ny < currentMaze.length && nx >= 0 && nx < currentMaze[0].length && currentMaze[ny][nx] !== 1) {
+                
+                // Cek apabila menyentuh kuis (angka 2)
+                if (currentMaze[ny][nx] === 2) {
+                    handleJoystickEnd(); // Hentikan analog sembari menjawab
+                    let kuis = getRandomQuestion();
+                    openQuiz(kuis, nx, ny);
+                    return; // Blokir pergerakan sampai kuis dijawab
+                }
+
+                player.x = nx; 
+                player.y = ny;
+                player.step = player.step === 0 ? 1 : 0; // Berganti status langkah
+                renderGame();
+
+                if (currentMaze[ny][nx] === 3) {
+                    handleJoystickEnd(); // Hentikan analog saat game selesai
+                    isPlaying = false; // Mencegah pergerakan ekstra saat delay sebelum prompt finish muncul
+                    setTimeout(finishGame, 100);
+                }
+            }
+        }
+
+        // Menggabungkan logika gerakan keyboard
+        window.addEventListener("keydown", (e) => {
+            const nameContainer = document.getElementById('name-input-container');
+            if (nameContainer && nameContainer.style.display === 'flex') {
+                if (e.key === 'Backspace') {
+                    deleteChar();
+                } else if (e.key === 'Enter') {
+                    submitVirtualName();
+                } else if (e.key.length === 1) { 
+                    typeChar(e.key); // Mengakomodasi jika pengguna mengetik di komputer/PC
+                }
+                return;
+            }
+
+            if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
+                e.preventDefault();
+                movePlayer(e.key);
+            }
+        });
+
+        // --- LOGIKA TIMER & KUIS UI ---
+        function openQuiz(kuis, nx, ny) {
+            activeKuis = kuis;
+            quizTargetX = nx;
+            quizTargetY = ny;
+            
+            document.getElementById('quiz-text').innerText = kuis.q;
+            document.getElementById('quiz-overlay').style.display = 'flex';
+            
+            let timeLeft = 15;
+            document.getElementById('quiz-timer').innerText = timeLeft;
+            
+            if (quizInterval) clearInterval(quizInterval);
+            quizInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('quiz-timer').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(quizInterval);
+                    processQuizResult(false, true); // Gagal karena kehabisan waktu
+                }
+            }, 1000);
+        }
+
+        function answerQuiz(jawaban) {
+            if (quizInterval) clearInterval(quizInterval);
+            let isCorrect = (jawaban === activeKuis.a);
+            processQuizResult(isCorrect, false);
+        }
+
+        function processQuizResult(isCorrect, isTimeout) {
+            document.getElementById('quiz-overlay').style.display = 'none'; // Sembunyikan UI
+            let tileKey = quizTargetX + "-" + quizTargetY;
+            
+            let resOverlay = document.getElementById('result-overlay');
+            let resIcon = document.getElementById('result-icon');
+            resOverlay.style.display = 'flex';
+
+            if (isCorrect) {
+                // Mainkan efek suara jawaban benar
+                if (!isUserMuted) {
+                    let seCorrect = document.getElementById('se-correct');
+                    if (seCorrect) {
+                        seCorrect.currentTime = 0; // Mulai dari awal agar suara tidak tumpang tindih
+                        seCorrect.play().catch(e => console.log("Gagal memutar SE:", e));
+                    }
+                }
+
+                if (!failedQuizzes.has(tileKey)) {
+                    poinPermainan += 10;
+                }
+                
+                resIcon.innerHTML = '✔';
+                resIcon.style.color = '#2ecc71'; // Hijau
+                currentMaze[quizTargetY][quizTargetX] = 0; // Ubah kuis menjadi jalan kosong
+                
+                indicator = { x: quizTargetX, y: quizTargetY, type: 'benar' };
+                setTimeout(() => { indicator = null; renderGame(); }, 1200);
+
+                // Pindahkan avatar secara otomatis ke lokasi kuis yang sudah bersih
+                player.x = quizTargetX;
+                player.y = quizTargetY;
+                player.step = player.step === 0 ? 1 : 0;
+                renderGame();
+            } else {
+                // Mainkan efek suara jawaban salah
+                if (!isUserMuted) {
+                    let seWrong = document.getElementById('se-wrong');
+                    if (seWrong) {
+                        seWrong.currentTime = 0;
+                        seWrong.play().catch(e => console.log("Gagal memutar SE:", e));
+                    }
+                }
+
+                failedQuizzes.add(tileKey); // Catat bahwa kelompok pernah gagal di kotak ini
+                
+                resIcon.innerHTML = '✖';
+                resIcon.style.color = '#e74c3c'; // Merah
+                
+                // Avatar tidak berpindah, path tetap tertutup
+                indicator = { x: quizTargetX, y: quizTargetY, type: 'salah' };
+                renderGame();
+                setTimeout(() => { indicator = null; renderGame(); }, 1200);
+            }
+            
+            // Sembunyikan ikon hasil setelah 1.2 detik, namun pemain bisa jalan duluan
+            setTimeout(() => { resOverlay.style.display = 'none'; }, 1200);
+        }
+    </script>
+</body>
+</html>
